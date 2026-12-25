@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>V.O.N Site Collaboratif</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --panel: #0c0f14;
+      --border: #263042;
+      --accent: #ff1e38;
+      --ok: #22c55e;
+      --text: #f3f4f6;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); padding: 16px; }
+    .topbar {
+      max-width: 1280px;
+      margin: 0 auto 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+    }
+    .brand-wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .brand { font-size: 12px; letter-spacing: 3px; color: var(--accent); font-weight: 900; }
+    .greeting { font-size: 14px; font-weight: 700; color: #fff; }
+    .logout-btn {
+      border-radius: 9px;
+      border: 1px solid #7f1d1d;
+      background: #2a070c;
+      color: #fca5a5;
+      padding: 8px 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .welcome-banner {
+      max-width: 1280px;
+      margin: 0 auto 14px;
+      padding: 11px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--accent);
+      background: rgba(255, 30, 56, 0.12);
+      color: #ffd6db;
+      font-weight: 700;
+    }
+    .welcome-banner[hidden] { display: none; }
+    .layout {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 385px 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 940px) { .layout { grid-template-columns: 1fr; } }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    h1 { margin: 0 0 12px; font-size: 20px; }
+    h2 { margin: 12px 0 8px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+    .row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    input, select, textarea, button {
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #07090d;
+      color: var(--text);
+      padding: 8px 10px;
+      font-weight: 600;
+    }
+    input, select { flex: 1; min-width: 0; }
+    button { cursor: pointer; }
+    button:hover { border-color: #475569; }
+    .badge-admin {
+      display: inline-block;
+      margin-bottom: 10px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: rgba(255, 30, 56, 0.16);
+      border: 1px solid var(--accent);
+      color: #ff9aa6;
+    }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .stat { background: #07090d; border: 1px solid #1e2636; border-radius: 10px; padding: 9px; }
+    .stat span { font-size: 11px; color: var(--muted); display: block; }
+    .stat strong { font-size: 17px; }
+    .bar-wrap { height: 10px; background: #07090d; border: 1px solid #1e2636; border-radius: 999px; overflow: hidden; margin-bottom: 10px; }
+    .bar { height: 100%; width: 0%; background: var(--accent); transition: width .12s; }
+    .click-btn {
+      width: 100%;
+      padding: 15px;
+      background: var(--accent);
+      color: #000;
+      border: none;
+      font-size: 15px;
+      font-weight: 900;
+      margin-bottom: 12px;
+    }
+    .click-btn:active { transform: scale(0.98); }
+    .composer {
+      background: #07090d;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .composer.locked { opacity: .65; }
+    textarea { width: 100%; min-height: 66px; resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
+    .ai-box { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
+    .ai-box label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .send-btn { width: 100%; background: var(--ok); color: #052e16; border: none; padding: 10px; font-weight: 800; margin-top: 8px; }
+    .send-btn:disabled { background: #1f2937; color: #6b7280; cursor: not-allowed; }
+    .mod-msg { margin-top: 8px; font-size: 12px; min-height: 18px; }
+    .mod-ok { color: #4ade80; }
+    .mod-err { color: #f87171; }
+    .feed {
+      margin-top: 12px;
+      max-height: 140px;
+      overflow: auto;
+      font-size: 12px;
+      background: #07090d;
+      border: 1px solid #1e2636;
+      border-radius: 10px;
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .tabs .active { background: var(--accent); color: #000; border-color: var(--accent); }
+    iframe, .code-list {
+      width: 100%;
+      height: 590px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin: 0;
+    }
+    iframe { background: #fff; }
+    .code-list {
+      background: #05070a;
+      padding: 12px;
+      overflow: auto;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 12.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .code-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: #0c1017;
+      border: 1px solid #1c2433;
+      color: #fecdd3;
+    }
+    .code-line span { word-break: break-all; }
+    .del-btn {
+      flex: 0 0 auto;
+      background: #3b0910;
+      border-color: #991b1b;
+      color: #fca5a5;
+      padding: 4px 9px;
+      font-size: 11px;
+    }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .auth-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.9);
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      z-index: 50;
+    }
+    .auth-modal[hidden] { display: none; }
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+    }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .auth-tabs .active { background: var(--accent); color: #000; border-color: var(--accent); }
+    .auth-submit { width: 100%; background: var(--accent); color: #000; border: none; padding: 12px; font-weight: 900; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="auth-modal" id="authModal">
+    <div class="auth-card">
+      <div class="brand">V.O.N SITE COLLABORATIF</div>
+      <h1 style="margin-top:6px;">Accès membre</h1>
+
+      <div class="auth-tabs">
+        <button class="active" id="tabLogin" type="button">Se connecter</button>
+        <button id="tabSignup" type="button">S'inscrire</button>
+      </div>
+
+      <form id="loginForm">
+        <div class="row"><input id="loginId" placeholder="Identifiant" required /></div>
+        <div class="row"><input id="loginCode" type="password" placeholder="Code secret" required /></div>
+        <button class="auth-submit" type="submit">Se connecter</button>
+      </form>
+
+      <form id="signupForm" hidden>
+        <div class="row"><input id="signupId" maxlength="16" placeholder="Choisir un identifiant" required /></div>
+        <div class="row"><input id="signupCode" type="password" minlength="4" placeholder="Choisir un code secret (4+ car.)" required /></div>
+        <button class="auth-submit" type="submit">S'inscrire</button>
+      </form>
+
+      <div class="mod-msg" id="authError"></div>
+    </div>
+  </div>
+
+  <header class="topbar" id="topbar" hidden>
+    <div class="brand-wrap">
+      <span class="brand">V.O.N</span>
+      <span class="greeting" id="greetingText">Bonjour</span>
+    </div>
+    <button class="logout-btn" id="logoutBtn" type="button">Déconnecter</button>
+  </header>
+
+  <div class="welcome-banner" id="welcomeBanner" hidden></div>
+
+  <div class="layout" id="appLayout" hidden>
+    <section class="panel">
+      <h1>V.O.N Site Collaboratif</h1>
+      <div id="adminBadge" class="badge-admin" hidden>Admin Vidusse : jetons infinis & suppression active</div>
+
+      <div class="stats">
+        <div class="stat"><span>Clics</span><strong id="clicks">0</strong></div>
+        <div class="stat"><span>Jetons (100)</span><strong id="tokens">0</strong></div>
+        <div class="stat"><span>Lignes</span><strong id="totalLines">0</strong></div>
+      </div>
+
+      <div class="bar-wrap"><div class="bar" id="progressBar"></div></div>
+      <button class="click-btn" id="clickBtn" type="button">Cliquer (+1 / 100 pour 1 ligne)</button>
+
+      <div class="composer locked" id="composer">
+        <h2>Ajouter 1 ligne (1 jeton)</h2>
+        <div class="row">
+          <select id="langSelect">
+            <option value="html">HTML</option>
+            <option value="css">CSS</option>
+            <option value="js">JavaScript</option>
+          </select>
+        </div>
+
+        <textarea id="codeInput" placeholder="Écris ta ligne de code ici..."></textarea>
+
+        <div class="ai-box">
+          <label for="aiPrompt">Demander une ligne à l'IA :</label>
+          <div class="row" style="margin-bottom:0;">
+            <input id="aiPrompt" placeholder="Ex: un bouton rouge, centrer les cartes" />
+            <button id="aiBtn" type="button">Générer</button>
+          </div>
+          <div class="hint" id="aiStatus">Générateur local prêt.</div>
+        </div>
+
+        <button class="send-btn" id="publishBtn" type="button" disabled>Vérifier & Publier</button>
+        <div class="mod-msg" id="modMsg"></div>
+      </div>
+
+      <div class="feed" id="feed"></div>
+    </section>
+
+    <section class="panel">
+      <div class="tabs">
+        <button class="active" data-tab="preview" type="button">Aperçu</button>
+        <button data-tab="html" type="button">HTML</button>
+        <button data-tab="css" type="button">CSS</button>
+        <button data-tab="js" type="button">JS</button>
+      </div>
+      <iframe id="preview" sandbox="allow-scripts"></iframe>
+      <div class="code-list" id="codeList" hidden></div>
+    </section>
+  </div>
+
+  <script>
+    const COST = 100;
+    const ADMIN_ID = "Vidusse";
+    const ADMIN_CODE = "Vidusse2503";
+
+    const ACCOUNTS_KEY = "von_collab_accounts_v6";
+    const SESSION_KEY = "von_collab_session_v6";
+    const BOARD_KEY = "von_collab_board_v6";
+    const channel = "BroadcastChannel" in window ? new BroadcastChannel("von_site_collaboratif_v6") : null;
+
+    let memAccounts = {};
+    let memSession = null;
+    let memBoard = { html: [], css: [], js: [], feed: [] };
+    let welcomeTimer = null;
+
+    function readJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function writeJson(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+    }
+
+    const accounts = { ...memAccounts, ...readJson(ACCOUNTS_KEY, {}) };
+    if (!accounts[ADMIN_ID]) {
+      accounts[ADMIN_ID] = { id: ADMIN_ID, code: ADMIN_CODE, clicks: 0, tokens: 0 };
+    }
+
+    let board = { html: [], css: [], js: [], feed: [], ...memBoard, ...readJson(BOARD_KEY, memBoard) };
+    let session = readJson(SESSION_KEY, memSession);
+
+    function currentAccount() {
+      if (!session || !accounts[session.id]) return null;
+      return accounts[session.id];
+    }
+
+    function isAdmin() {
+      const acc = currentAccount();
+      return Boolean(acc && acc.id === ADMIN_ID && acc.code === ADMIN_CODE);
+    }
+
+    function persistAll() {
+      memAccounts = JSON.parse(JSON.stringify(accounts));
+      memSession = session ? { ...session } : null;
+      memBoard = JSON.parse(JSON.stringify(board));
+      writeJson(ACCOUNTS_KEY, accounts);
+      if (session) writeJson(SESSION_KEY, session);
+      else { try { localStorage.removeItem(SESSION_KEY); } catch {} }
+      writeJson(BOARD_KEY, board);
+    }
+
+    function showWelcome(id) {
+      const banner = document.getElementById("welcomeBanner");
+      banner.textContent = `Bonjour ${id}`;
+      banner.hidden = false;
+      clearTimeout(welcomeTimer);
+      welcomeTimer = setTimeout(() => { banner.hidden = true; }, 5000);
+    }
+
+    let tab = "preview";
+    let lastDoc = "";
+
+    function moderateCode(lang, code) {
+      const trimmed = code.trim();
+      if (!trimmed) return { ok: false, reason: "Ligne vide." };
+      if (trimmed.length > 260) return { ok: false, reason: "Ligne trop longue (max 260 caractères)." };
+      if (trimmed.includes("\n")) return { ok: false, reason: "Une seule ligne autorisée par jeton." };
+
+      const lower = trimmed.toLowerCase();
+      const rules = [
+        { re: /<\s*script|<\/\s*script/i, reason: "Balise <script> interdite." },
+        { re: /<\s*iframe|<\s*object|<\s*embed|<\s*meta|<\s*link/i, reason: "Balise d'intégration bloquée." },
+        { re: /on[a-z]+\s*=/i, reason: "Événement inline bloqué." },
+        { re: /javascript:|data:text\/html|vbscript:/i, reason: "Protocole dangereux." },
+        { re: /\b(eval|fetch|xmlhttprequest|websocket|localstorage|sessionstorage|cookie)\b/i, reason: "API sensible bloquée." },
+        { re: /@import\s+url/i, reason: "Import CSS externe bloqué." },
+        { re: /\b(nazi|hitler|connard|salope|fdp|pute)\b/i, reason: "Langage inapproprié bloqué." }
+      ];
+      for (const r of rules) {
+        if (r.re.test(lower)) return { ok: false, reason: r.reason };
+      }
+      if (lang === "html" && !/<[a-z][\s\S]*>/i.test(trimmed)) return { ok: false, reason: "HTML invalide : balise attendue." };
+      if (lang === "css" && !trimmed.includes("{")) return { ok: false, reason: "CSS invalide : règle { ... } attendue." };
+      return { ok: true, reason: "Validé par la modération IA." };
+    }
+
+    function generateLineFromPrompt(lang, prompt) {
+      const p = prompt.toLowerCase();
+      const safeText = (prompt || "Bloc V.O.N").replace(/[<>&"]/g, "").slice(0, 48);
+      if (lang === "html") {
+        if (p.includes("bouton")) return `<button class="btn-von" type="button">${safeText}</button>`;
+        if (p.includes("titre") || p.includes("h1")) return `<h2>${safeText}</h2>`;
+        if (p.includes("liste")) return `<ul><li>${safeText}</li></ul>`;
+        return `<div class="card-von">${safeText}</div>`;
+      }
+      if (lang === "css") {
+        if (p.includes("rouge")) return `.btn-von { background: #ff1e38; color: #000; border: 0; padding: 10px 14px; border-radius: 8px; }`;
+        if (p.includes("centr")) return `.grid-von { justify-items: center; text-align: center; }`;
+        return `.card-von { background: #18181b; border: 1px solid #ff1e38; border-radius: 10px; padding: 12px; }`;
+      }
+      return `document.body.dataset.vonCount = String((Number(document.body.dataset.vonCount || 0) + 1));`;
+    }
+
+    function buildDoc() {
+      const baseCss = "body{margin:0;padding:20px;font-family:system-ui,sans-serif;background:#0b0d12;color:#f3f4f6}.grid-von{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}";
+      const css = baseCss + "\n" + board.css.map((x) => x.code).join("\n");
+      const html = board.html.map((x) => x.code).join("\n");
+      const js = board.js.map((x) => x.code).join("\n");
+      return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${css}</style></head><body><div class="grid-von">${html}</div><script>${js}<\/script></body></html>`;
+    }
+
+    function render() {
+      const acc = currentAccount();
+      const authModal = document.getElementById("authModal");
+      const topbar = document.getElementById("topbar");
+      const layout = document.getElementById("appLayout");
+
+      if (!acc) {
+        authModal.hidden = false;
+        topbar.hidden = true;
+        layout.hidden = true;
+        document.getElementById("welcomeBanner").hidden = true;
+        return;
+      }
+
+      authModal.hidden = true;
+      topbar.hidden = false;
+      layout.hidden = false;
+
+      const admin = isAdmin();
+      document.getElementById("greetingText").textContent = `Bonjour ${acc.id}`;
+      document.getElementById("adminBadge").hidden = !admin;
+
+      const mod = acc.clicks % COST;
+      document.getElementById("clicks").textContent = acc.clicks;
+      document.getElementById("tokens").textContent = admin ? "∞" : acc.tokens;
+      document.getElementById("totalLines").textContent = board.html.length + board.css.length + board.js.length;
+      document.getElementById("progressBar").style.width = `${admin ? 100 : (mod / COST) * 100}%`;
+
+      const canPublish = admin || acc.tokens > 0;
+      document.getElementById("composer").classList.toggle("locked", !canPublish);
+      document.getElementById("publishBtn").disabled = !canPublish;
+
+      document.getElementById("feed").innerHTML = board.feed
+        .slice(0, 25)
+        .map((f) => `<div><strong>${f.id}</strong> → <code>${f.lang.toUpperCase()}</code> : ${f.preview}</div>`)
+        .join("");
+
+      const preview = document.getElementById("preview");
+      const codeList = document.getElementById("codeList");
+      preview.hidden = tab !== "preview";
+      codeList.hidden = tab === "preview";
+
+      if (tab === "preview") {
+        const doc = buildDoc();
+        if (doc !== lastDoc) {
+          lastDoc = doc;
+          preview.srcdoc = doc;
+        }
+      } else {
+        const items = board[tab] || [];
+        codeList.innerHTML = "";
+        if (!items.length) {
+          const empty = document.createElement("div");
+          empty.className = "hint";
+          empty.textContent = `Aucune ligne ${tab.toUpperCase()}.`;
+          codeList.appendChild(empty);
+        } else {
+          items.forEach((entry, idx) => {
+            const row = document.createElement("div");
+            row.className = "code-line";
+
+            const txt = document.createElement("span");
+            txt.textContent = `${idx + 1}. [${entry.author}] ${entry.code}`;
+            row.appendChild(txt);
+
+            if (admin) {
+              const del = document.createElement("button");
+              del.type = "button";
+              del.className = "del-btn";
+              del.textContent = "Suppr";
+              del.addEventListener("click", () => {
+                board[tab].splice(idx, 1);
+                board.feed.unshift({ id: acc.id, lang: "suppr", preview: `${tab.toUpperCase()} #${idx + 1}` });
+                persistAll();
+                if (channel) channel.postMessage({ type: "delete", lang: tab, id: entry.id });
+                render();
+              });
+              row.appendChild(del);
+            }
+            codeList.appendChild(row);
+          });
+        }
+      }
+
+      document.querySelectorAll(".tabs button[data-tab]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === tab);
+      });
+    }
+
+    const tabLogin = document.getElementById("tabLogin");
+    const tabSignup = document.getElementById("tabSignup");
+    const loginForm = document.getElementById("loginForm");
+    const signupForm = document.getElementById("signupForm");
+    const authError = document.getElementById("authError");
+
+    tabLogin.addEventListener("click", () => {
+      tabLogin.classList.add("active");
+      tabSignup.classList.remove("active");
+      loginForm.hidden = false;
+      signupForm.hidden = true;
+      authError.textContent = "";
+    });
+
+    tabSignup.addEventListener("click", () => {
+      tabSignup.classList.add("active");
+      tabLogin.classList.remove("active");
+      signupForm.hidden = false;
+      loginForm.hidden = true;
+      authError.textContent = "";
+    });
+
+    loginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const id = document.getElementById("loginId").value.trim();
+      const code = document.getElementById("loginCode").value.trim();
+      const acc = accounts[id];
+      if (!acc || acc.code !== code) {
+        authError.className = "mod-msg mod-err";
+        authError.textContent = "Identifiant ou code incorrect.";
+        return;
+      }
+      session = { id: acc.id, code: acc.code };
+      authError.textContent = "";
+      persistAll();
+      render();
+      showWelcome(acc.id);
+    });
+
+    signupForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const id = document.getElementById("signupId").value.trim();
+      const code = document.getElementById("signupCode").value.trim();
+      if (!id || code.length < 4) {
+        authError.className = "mod-msg mod-err";
+        authError.textContent = "Identifiant requis et code de 4 caractères minimum.";
+        return;
+      }
+      if (accounts[id]) {
+        authError.className = "mod-msg mod-err";
+        authError.textContent = "Cet identifiant existe déjà.";
+        return;
+      }
+      accounts[id] = { id, code, clicks: 0, tokens: 0 };
+      session = { id, code };
+      authError.textContent = "";
+      persistAll();
+      render();
+      showWelcome(id);
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      session = null;
+      persistAll();
+      document.getElementById("loginId").value = "";
+      document.getElementById("loginCode").value = "";
+      render();
+    });
+
+    document.getElementById("clickBtn").addEventListener("click", () => {
+      const acc = currentAccount();
+      if (!acc) return;
+      acc.clicks += 1;
+      if (!isAdmin() && acc.clicks % COST === 0) {
+        acc.tokens += 1;
+        board.feed.unshift({ id: acc.id, lang: "jeton", preview: "+1 jeton débloqué" });
+      }
+      persistAll();
+      render();
+    });
+
+    document.getElementById("aiBtn").addEventListener("click", () => {
+      const lang = document.getElementById("langSelect").value;
+      const prompt = document.getElementById("aiPrompt").value.trim();
+      document.getElementById("codeInput").value = generateLineFromPrompt(lang, prompt);
+      document.getElementById("aiStatus").textContent = `Ligne ${lang.toUpperCase()} générée.`;
+    });
+
+    document.getElementById("publishBtn").addEventListener("click", () => {
+      const acc = currentAccount();
+      const admin = isAdmin();
+      const modEl = document.getElementById("modMsg");
+      if (!acc || (!admin && acc.tokens <= 0)) return;
+
+      const lang = document.getElementById("langSelect").value;
+      const code = document.getElementById("codeInput").value.trim();
+      const check = moderateCode(lang, code);
+      if (!check.ok) {
+        modEl.className = "mod-msg mod-err";
+        modEl.textContent = "Refusé : " + check.reason;
+        return;
+      }
+
+      const entry = { id: Date.now() + "-" + Math.random().toString(36).slice(2, 6), author: acc.id, code };
+      if (!admin) acc.tokens -= 1;
+      board[lang].push(entry);
+      const item = { id: acc.id, lang, preview: code.replace(/</g, "&lt;").slice(0, 60) };
+      board.feed.unshift(item);
+      document.getElementById("codeInput").value = "";
+      modEl.className = "mod-msg mod-ok";
+      modEl.textContent = check.reason;
+      persistAll();
+
+      if (channel) channel.postMessage({ type: "line", lang, entry, item });
+      render();
+    });
+
+    document.querySelectorAll(".tabs button[data-tab]").forEach((b) => {
+      b.addEventListener("click", () => { tab = b.dataset.tab; render(); });
+    });
+
+    if (channel) {
+      channel.onmessage = (ev) => {
+        if (ev.data?.type === "line") {
+          const { lang, entry, item } = ev.data;
+          if (board[lang] && !board[lang].some((x) => x.id === entry.id)) {
+            board[lang].push(entry);
+            board.feed.unshift(item);
+            persistAll();
+            render();
+          }
+        } else if (ev.data?.type === "delete") {
+          const { lang, id } = ev.data;
+          if (board[lang]) {
+            board[lang] = board[lang].filter((x) => x.id !== id);
+            persistAll();
+            render();
+          }
+        }
+      };
+    }
+
+    render();
+  </script>
+</body>
+</html>
